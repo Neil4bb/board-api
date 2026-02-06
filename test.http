@@ -1,0 +1,14 @@
+### 測試 S3 圖片上傳
+POST http://localhost:3000/posts
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="content"
+
+這是用 REST Client 測試的上傳！ 歐拉歐拉
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="image"; filename="star.jpg"
+Content-Type: image/jpeg
+
+< ./star.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
