@@ -12,16 +12,34 @@ async function renderPosts() {
             return;
         }
         
-        container.innerHTML = posts.sort((a,b) => b.id - a.id).map(post => `
-            <div class="post-card">
-                ${post.image_url ? `<img src="${post.image_url}" class="post-image">` : ''}
-                <div class="post-content">
-                    <strong>Post #${post.id}</strong><br>
-                    ${post.content || ''}
+        // --- 開始替換這一段渲染邏輯 ---
+        container.innerHTML = posts.sort((a,b) => b.id - a.id).map(post => {
+            // 1. 定義 CloudFront 網域名稱 
+            const CLOUDFRONT_URL = 'https://d1dv0vnrdernn0.cloudfront.net';
+            
+            let displayImageUrl = '';
+            if (post.image_url) {
+                // 將原始 S3 網址拆開，只取出後面的路徑 
+                const urlParts = post.image_url.split('.amazonaws.com');
+                const path = urlParts[1];
+                // 拼接成 CloudFront 網址
+                displayImageUrl = `${CLOUDFRONT_URL}${path}`;
+            }
+
+            return `
+                <div class="post-card">
+                    ${displayImageUrl ? `<img src="${displayImageUrl}" class="post-image">` : ''}
+                    <div class="post-content">
+                        <strong>Post #${post.id}</strong><br>
+                        ${post.content || ''}
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
+        // --- 結束替換 ---
+
     } catch (err) {
+        console.error(err);
         container.innerHTML = '<p style="text-align:center; color:red;">無法載入留言</p>';
     }
 }
@@ -43,6 +61,7 @@ document.getElementById('postForm').onsubmit = async (e) => {
 
     try {
         btn.disabled = true;
+        btn.innerText = '發布中...';
         const res = await fetch(API_URL, { method: 'POST', body: formData });
         if (res.ok) {
             document.getElementById('postForm').reset();
@@ -52,6 +71,7 @@ document.getElementById('postForm').onsubmit = async (e) => {
         alert('發布失敗');
     } finally {
         btn.disabled = false;
+        btn.innerText = '發布';
     }
 };
 
