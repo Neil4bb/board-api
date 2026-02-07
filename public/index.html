@@ -3,119 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neil's Project - S3 雲端留言板</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 700px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; }
-        h1 { color: #2c3e50; text-align: center; }
-        .card { background: white; padding: 20px; margin-bottom: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .upload-section { border: 2px dashed #3498db; background: #ebf5fb; }
-        input[type="file"] { margin: 10px 0; }
-        button { background-color: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
-        button:hover { background-color: #2980b9; }
-        .post { border-left: 5px solid #3498db; }
-        .post img { max-width: 100%; height: auto; border-radius: 8px; margin-top: 10px; display: block; }
-        .post-id { font-size: 0.8em; color: #7f8c8d; }
-        #status { text-align: center; color: #e74c3c; font-weight: bold; }
-    </style>
+    <title>Neil's Board - 圖文留言板</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <h1>雲端留言板</h1>
-    
-    <div class="card upload-section">
-        <h3>新增留言圖片</h3>
-        <form id="uploadForm">
-            <input type="file" id="imageInput" accept="image/*" required>
-            <br>
-            <button type="submit" id="submitBtn">發布到 S3</button>
+    <h2>Neil's Project Board</h2>
+    <div class="upload-card">
+        <form id="postForm">
+            <textarea id="textContent" rows="3" placeholder="撰寫文字內容 (選填)..."></textarea>
+            <div class="input-group">
+                <label>選擇圖片 ：</label><br>
+                <input type="file" id="imageFile" accept="image/*">
+            </div>
+            <button type="submit" id="submitBtn">發布</button>
         </form>
-        <p id="status"></p>
     </div>
-
-    <hr>
-
-    <div id="posts-container">
-        <p style="text-align: center;">正在從 AWS 讀取資料...</p>
-    </div>
-
-    <script>
-        // 設定你的 API 基礎網址
-        const API_URL = 'http://54.252.232.171/posts';
-
-        // --- 功能 A：抓取所有留言 ---
-        async function fetchPosts() {
-            try {
-                const response = await fetch(API_URL);
-                if (!response.ok) throw new Error('無法取得資料');
-                const posts = await response.json();
-                
-                const container = document.getElementById('posts-container');
-                container.innerHTML = '';
-
-                if (posts.length === 0) {
-                    container.innerHTML = '<p style="text-align: center;">目前還沒有留言喔！</p>';
-                    return;
-                }
-
-                // 照 ID 倒序排列，讓最新留言在上面
-                posts.sort((a, b) => b.id - a.id).forEach(post => {
-                    const postEl = document.createElement('div');
-                    postEl.className = 'card post';
-                    postEl.innerHTML = `
-                        <div class="post-id">Post ID: ${post.id}</div>
-                        ${post.image_url ? `<img src="${post.image_url}" alt="S3 Image">` : '<p>（這則留言沒有圖片）</p>'}
-                    `;
-                    container.appendChild(postEl);
-                });
-            } catch (error) {
-                console.error('Fetch Error:', error);
-                document.getElementById('posts-container').innerHTML = '<p id="status">API 連線失敗，請檢查後端服務。</p>';
-            }
-        }
-
-        // --- 功能 B：上傳圖片 ---
-        document.getElementById('uploadForm').onsubmit = async (e) => {
-            e.preventDefault();
-            const submitBtn = document.getElementById('submitBtn');
-            const status = document.getElementById('status');
-            const fileInput = document.getElementById('imageInput');
-
-            if (fileInput.files.length === 0) return;
-
-            const formData = new FormData();
-            formData.append('image', fileInput.files[0]); // 注意：後端 multer 必須設定 .single('image')
-
-            try {
-                submitBtn.disabled = true;
-                status.innerText = '正在上傳到 S3...';
-                status.style.color = '#3498db';
-
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (response.ok) {
-                    status.innerText = '上傳成功！';
-                    status.style.color = '#27ae60';
-                    fileInput.value = ''; // 清空輸入框
-                    setTimeout(() => {
-                        status.innerText = '';
-                        fetchPosts(); // 重新整理列表
-                    }, 1500);
-                } else {
-                    throw new Error('上傳失敗');
-                }
-            } catch (error) {
-                status.innerText = '錯誤：' + error.message;
-                status.style.color = '#e74c3c';
-            } finally {
-                submitBtn.disabled = false;
-            }
-        };
-
-        // 頁面載入時先執行一次抓取
-        fetchPosts();
-    </script>
+    <div id="posts-container"></div>
+    <script src="script.js"></script>
 </body>
 </html>

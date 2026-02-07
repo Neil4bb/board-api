@@ -14,6 +14,8 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 
+// 這行會讓 Node.js 自動去 public 資料夾找 index.html 給使用者看
+app.use(express.static('public'));
 
 // 讓 server 可以讀 JSON
 app.use(express.json());
